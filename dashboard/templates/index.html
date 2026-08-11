@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Crypto Scalper Bot — Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>🤖 Crypto Scalper Bot</h1>
+        <span id="status-badge" class="badge">cargando...</span>
+    </header>
+
+    <section class="cards">
+        <div class="card">
+            <h3>Equity total</h3>
+            <p id="equity-value">--</p>
+        </div>
+        <div class="card">
+            <h3>Disponible</h3>
+            <p id="available-value">--</p>
+        </div>
+        <div class="card">
+            <h3>Margen usado</h3>
+            <p id="margin-value">--</p>
+        </div>
+        <div class="card">
+            <h3>Posiciones abiertas</h3>
+            <p id="positions-count">--</p>
+        </div>
+    </section>
+
+    <section class="chart-section">
+        <h2>Curva de equity</h2>
+        <canvas id="equityChart" height="90"></canvas>
+    </section>
+
+    <section class="tables">
+        <div class="table-block">
+            <h2>Posiciones abiertas</h2>
+            <table id="positions-table">
+                <thead>
+                    <tr><th>Símbolo</th><th>Lado</th><th>Cantidad</th><th>Entrada</th><th>Leverage</th><th>PnL no realizado</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="table-block">
+            <h2>Trades recientes</h2>
+            <table id="trades-table">
+                <thead>
+                    <tr><th>Símbolo</th><th>Lado</th><th>Entrada</th><th>Salida</th><th>PnL</th><th>Estado</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="tables">
+        <div class="table-block full-width">
+            <h2>Eventos del sistema</h2>
+            <table id="events-table">
+                <thead>
+                    <tr><th>Hora</th><th>Nivel</th><th>Categoría</th><th>Mensaje</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

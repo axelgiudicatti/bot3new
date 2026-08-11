@@ -1,0 +1,65 @@
+version: "3.9"
+
+# Uso:
+#   cd docker/
+#   docker compose up -d --build
+#
+# Esto levanta 3 servicios:
+#   - postgres: base de datos de producción (persistente)
+#   - bot: el motor de trading corriendo 24/7 (modo paper por defecto)
+#   - dashboard: la interfaz web en http://<ip-vps>:8000
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trading_bot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_env}
+      POSTGRES_DB: trading_bot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trading_bot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://trading_bot:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/trading_bot
+    volumes:
+      - ../data:/app/data
+    command: ["python", "-m", "scheduler.run_bot", "--mode", "paper"]
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://trading_bot:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/trading_bot
+    volumes:
+      - ../data:/app/data
+    ports:
+      - "8000:8000"
+    command: ["uvicorn", "dashboard.app:app", "--host", "0.0.0.0", "--port", "8000"]
+
+volumes:
+  postgres_data:

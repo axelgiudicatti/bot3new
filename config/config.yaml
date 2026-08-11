@@ -1,0 +1,91 @@
+# ==============================================================
+# Configuración principal del bot. Los secretos (API keys) NO van
+# aquí, van en .env — este archivo es seguro de versionar en git.
+# ==============================================================
+
+exchange:
+  # Switch de exchange: cambia SOLO esta línea para operar en otro exchange
+  # (o intercambiarlo por completo, gracias a la arquitectura ExecutionEngine
+  # -- ver docs/ARCHITECTURE.md). Valores soportados:
+  #   kucoin            -> KuCoin Futures
+  #   binance_demo      -> Binance Futures (testnet/demo, USDⓈ-M)
+  #   binance_futures   -> Binance Futures (real, USDⓈ-M)
+  #   bingx_futures     -> BingX Futures (USDT-M)
+  provider: binance_demo
+  market_type: swap           # swap = futuros perpetuos
+
+symbols:
+  - symbol: "BTC/USDT:USDT"
+    max_leverage: 20
+    min_notional_usd: 5
+  - symbol: "ETH/USDT:USDT"
+    max_leverage: 20
+    min_notional_usd: 5
+  - symbol: "SOL/USDT:USDT"
+    max_leverage: 20
+    min_notional_usd: 5
+  # Para añadir más pares, agrega otra entrada con el mismo formato -- se
+  # analizan y operan exactamente igual que los anteriores, sin tocar código:
+  # - symbol: "XRP/USDT:USDT"
+  #   max_leverage: 5
+  #   min_notional_usd: 5
+
+timeframes:
+  # Arquitectura multi-timeframe: 1m ejecuta el timing de entrada, 5m confirma
+  # el impulso, 15m marca la dirección de la tendencia macro. El motor de IA
+  # (ai_lightgbm) usa las tres explícitamente -- ver
+  # core/strategy/features.py::add_multi_timeframe_context_features.
+  #
+  # NOTA: el baseline de reglas (baseline_ema_rsi) fue validado extensamente
+  # con primary=15m (ver docs/CALIBRATION_NOTES.md, sección 6) con buenos
+  # resultados en ETH. Si quieres reproducir esos resultados, corre el
+  # backtest pasando --timeframe 15m explícitamente (el CLI siempre puede
+  # sobreescribir este valor por defecto):
+  #   python -m core.backtest.engine --symbol "ETH/USDT:USDT" --timeframe 15m
+  primary: "1m"
+  context: ["5m", "15m"]
+
+strategy:
+  name: ai_lightgbm         # nombre de la estrategia activa (ver core/strategy) ai_lightgbm or baseline_ema_rsi 
+  params:
+    ema_fast: 9
+    ema_slow: 21
+    rsi_period: 14
+    rsi_overbought: 70
+    rsi_oversold: 30
+    atr_period: 14
+    momentum_lookback: 5           # barras usadas para medir momentum reciente, normalizado por ATR%
+    trend_ema_period: 100           # EMA de tendencia de fondo (fallback, mismo timeframe primario)
+    require_trend_alignment: true    # solo operar longs sobre la tendencia y shorts bajo ella
+    trend_context_timeframe: "15m"    # timeframe superior real para el filtro de tendencia (null = usar solo el fallback local)
+    trend_context_ema_period: 50        # periodo del EMA de tendencia sobre el timeframe de contexto (50 velas de 15m ≈ 12.5h)
+    min_signal_confidence: 0.40   # umbral para que el motor de IA dispare una señal
+
+risk:
+  max_risk_per_trade_pct: 0.25     # % del equity arriesgado por trade
+  max_daily_drawdown_pct: 3.0      # circuit breaker: para el bot si se supera
+  max_open_positions: 4
+  max_position_correlation: 3       # máx. posiciones simultáneas en activos correlacionados
+  default_leverage: 20
+  stop_loss_atr_multiplier: 3
+  take_profit_atr_multiplier: 4
+  trailing_stop_enabled: true
+  trailing_stop_activation_pct: 0.5
+
+backtest:
+  initial_balance_usd: 10000
+  fee_pct: 0.06                    # comisión taker aproximada de futuros KuCoin (%)
+  slippage_pct: 0.02
+
+execution:
+  poll_interval_seconds: 30          # frecuencia del loop principal en modo paper/live
+  order_type: limit                 # market | limit
+  dry_run: false                        # true = no envía órdenes reales aunque haya keys
+
+database:
+  echo_sql: false
+
+logging:
+  level: INFO
+  rotate_mb: 50
+  retention_days: 14
